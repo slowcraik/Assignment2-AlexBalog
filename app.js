@@ -27,6 +27,8 @@ const userCollection = database.db(mongodb_user_database).collection('users');
 
 userCollection.createIndex({ email: 1 }, { unique: true });
 
+app.set('view engine', 'ejs');
+
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
@@ -45,40 +47,18 @@ app.use(session({
 }
 ));
 
-
-
-app.get('/', (req, res) => {
+function isValidSession(req, res, next) {
     if (req.session.authenticated) {
-        let name = req.session.name;
+        app.locals.authenticated = true;
+        app.locals.name = req.session.name;
+    } else app.locals.authenticated = false;
+    next();
+}
 
-        let html = `
-            <link rel="stylesheet" href="/css/style.css">
 
-            <h1>Hello ${name}!</h1>
-            <form action="/members" method="get">
-                <button>Members Lounge</button>
-            </form>
-            <form action="/logout" method="get">
-                <button>Log out</button>
-            </form>
-        `;
-        res.send(html);
-        return;
-    } else {
-        let html = `
-            <link rel="stylesheet" href="/css/style.css">
 
-            <h1>Home</h1>
-            <form action="/login" method="get">
-                <button>Log in</button>
-            </form>
-            <form action="/signup" method"get">
-                <button>Sign up</button>
-            </form>
-            `;
-
-        res.send(html);
-    }
+app.get('/', isValidSession, (req, res) => {
+    res.render('index')
 });
 
 app.get('/login', (req, res) => {
@@ -86,31 +66,18 @@ app.get('/login', (req, res) => {
         res.redirect('/');
         return;
     }
-
-    let html = `
-        <link rel="stylesheet" href="/css/style.css">
-
-        <h2>Log in</h2>
-        <form action="/loginSubmit" method="post">
-            <input type="email" name="email" placeholder="email">
-            <br>
-            <input type="password" name="password" placeholder="password">
-            <br>
-            <button class="submit">Submit</button>
-        </form>
-    `;
-    res.send(html);
+    res.render('login');
 });
 
 
-app.post('/loginSubmit', async (req, res) => {
+app.post('/login', async (req, res) => {
     let email = req.body.email;
     let password = req.body.password;
+    let errorMsg = "";
 
     if (email && password) {
 
         const schema = Joi.string().max(50).required();
-
 
         const valdiationResult = schema.validate(email);
         if (valdiationResult.error != null) {
@@ -122,16 +89,7 @@ app.post('/loginSubmit', async (req, res) => {
         const result = await userCollection.find({ email: email }).project({ name: 1, email: 1, password: 1, _id: 1 }).toArray();
         console.log(result);
 
-        let invalidHtml = `
-            <p>Invalid <b>user/password</b>.</p>
-            <a href="/login">Retry</a>
-        `;
-        if (result.length != 1) {
-            console.log("Invalid user");
-            res.send(invalidHtml);
-            return;
-        }
-        if (await bcrypt.compare(password, result[0].password)) {
+        if (result.length === 1 && await bcrypt.compare(password, result[0].password)) {
             console.log("Login successful");
             req.session.authenticated = true;
             req.session.name = result[0].name;
@@ -141,22 +99,22 @@ app.post('/loginSubmit', async (req, res) => {
             return;
         }
         else {
-            console.log("Invalid password");
-            res.send(invalidHtml);
+            if (result.length != 1) {
+                console.log("Invalid user");
+            } else console.log("Invalid password");
+
+            errorMsg = "<p>Invalid <b>user/password</b>.</p>";
+
+            res.render('loginFail', { error: errorMsg });
             return;
         }
     }
     else {
-        let html = `
-        <link rel="stylesheet" href="/css/style.css">
-        `;
-        if (!email && !password) html += `<p><b>Email</b> and <b>password</b> can't be empty.</p>`;
-        else if (!email) html += `<p><b>Email</b> can't be empty.</p>`;
-        else if (!password) html += `<p><b>Password</b> can't be empty.</p>`;
+        if (!email && !password) errorMsg = `<p><b>Email</b> and <b>password</b> can't be empty.</p>`;
+        else if (!email) errorMsg = `<p><b>Email</b> can't be empty.</p>`;
+        else if (!password) errorMsg = `<p><b>Password</b> can't be empty.</p>`;
 
-        html += `<a href="/login">Retry</a>`
-
-        res.send(html);
+        res.render('loginFail', { error: errorMsg });
         return;
     }
 });
