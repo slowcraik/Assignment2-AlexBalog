@@ -51,14 +51,27 @@ function isValidSession(req, res, next) {
     if (req.session.authenticated) {
         app.locals.authenticated = true;
         app.locals.name = req.session.name;
+        app.locals.email = req.session.email;
     } else app.locals.authenticated = false;
     next();
-}
+};
+
+function isAdmin(req, res, next) {
+    if (req.session.userType !== "admin") {
+        app.locals.authorized = false;
+        app.locals.pageTitle = "403 Forbidden ";
+        res.status(403).render('403'); 
+    } else {
+        app.locals.authorized = true;
+        next();   
+    }
+};
 
 
 
 app.get('/', isValidSession, (req, res) => {
-    res.render('index')
+    app.locals.pageTitle = "Home";
+    res.render('index');
 });
 
 app.get('/login', (req, res) => {
@@ -66,6 +79,7 @@ app.get('/login', (req, res) => {
         res.redirect('/');
         return;
     }
+    app.locals.pageTitle = "Login";
     res.render('login');
 });
 
@@ -86,14 +100,20 @@ app.post('/login', async (req, res) => {
             return;
         }
 
-        const result = await userCollection.find({ email: email }).project({ name: 1, email: 1, password: 1, _id: 1 }).toArray();
+        const result = await userCollection.find({ email: email }).project({ name: 1, email: 1, password: 1, type: 1, _id: 1 }).toArray();
         console.log(result);
 
         if (result.length === 1 && await bcrypt.compare(password, result[0].password)) {
             console.log("Login successful");
             req.session.authenticated = true;
             req.session.name = result[0].name;
+            req.session.email = email;
+            req.session.userType = result[0].type;
             req.session.cookie.maxAge = expireTime;
+
+            if (req.session.userType == "admin") {
+                app.locals.authorized = true;
+            } else app.locals.authorized = false;
 
             res.redirect('/members');
             return;
@@ -125,28 +145,15 @@ app.get('/signup', (req, res) => {
         res.redirect('/');
         return;
     }
-
-    let html = `
-    <link rel="stylesheet" href="/css/style.css">
-
-    <h2>Create User</h2>
-    <form action="/signupSubmit" method="post">
-        <input type="text" name="name" placeholder="name">
-        <br>
-        <input type="email" name="email" placeholder="email">
-        <br>
-        <input type="password" name="password" placeholder="password">
-        <br>
-        <button class="submit">Submit</button>
-    </form>
-    `;
-    res.send(html);
+    app.locals.pageTitle = "Signup";
+    res.render('signup');
 });
 
-app.post('/signupSubmit', async (req, res) => {
+app.post('/signup', async (req, res) => {
     let name = req.body.name;
     let email = req.body.email;
     let password = req.body.password;
+    let errorMsg = "";
 
     if (name && email && password) {
 
@@ -168,16 +175,12 @@ app.post('/signupSubmit', async (req, res) => {
         let hashedPassword = await bcrypt.hash(password, saltRounds);
 
         try {
-            await userCollection.insertOne({ name: name, email: email, password: hashedPassword });
+            await userCollection.insertOne({ name: name, email: email, password: hashedPassword, type: "user" });
             console.log("User successfully added.");
         } catch (error) {
             if (error.code === 11000) {
-                let html = `
-                <link rel="stylesheet" href="/css/style.css">
-                <p><b>Email</b> is already taken.</p>
-                <a href="/signup">Retry</a>
-                `;
-                res.send(html);
+                errorMsg = "<p><b>Email</b> is already taken.</p>";
+                res.render('signupFail', {error: errorMsg});
                 return;
             }
             throw error;
@@ -185,15 +188,14 @@ app.post('/signupSubmit', async (req, res) => {
 
         req.session.authenticated = true;
         req.session.name = name;
+        req.session.email = email;
+        req.session.userType = "user";
         req.session.cookie.maxAge = expireTime;
 
         res.redirect('/members');
         return;
     }
     else {
-        let html = `
-        <link rel="stylesheet" href="/css/style.css">
-        `;
 
         const fields = [];
 
@@ -202,47 +204,75 @@ app.post('/signupSubmit', async (req, res) => {
         if (!password) fields.push("<b>Password</b>");
 
         if (fields.length === 1) {
-            html += `<p>${fields[0]} can't be empty.</p>`;
+            errorMsg += `<p>${fields[0]} can't be empty.</p>`;
         } else if (fields.length === 2) {
-            html += `<p>${fields[0]} and ${fields[1]} can't be empty.</p>`;
+            errorMsg += `<p>${fields[0]} and ${fields[1]} can't be empty.</p>`;
         } else {
-            html += `<p>${fields[0]}, ${fields[1]}, and ${fields[2]} can't be empty.</p>`;
+            errorMsg += `<p>${fields[0]}, ${fields[1]}, and ${fields[2]} can't be empty.</p>`;
         }
 
-        html += `<a href="/signup">Retry</a>`
-
-        res.send(html);
+        res.render('signupFail', {error: errorMsg});
         return;
     }
 
 });
 
 
-app.get('/members', (req, res) => {
+app.get('/members', isValidSession, (req, res) => {
     if (!req.session.authenticated) {
         res.redirect('/');
         return;
     }
 
-    let name = req.session.name;
+    const images = ["hani.jpg", "raven.jpg", "yaniShany.jpg"];
 
-    let images = ["hani.jpg", "raven.jpg", "yaniShany.jpg"];
-    let random = Math.floor(Math.random() * images.length);
-    let selectedImage = images[random];
-
-
-    let html = `
-        <link rel="stylesheet" href="/css/style.css">
-
-        <h1>Hello ${name}!</h1>
-        <div><img src='img/${selectedImage}'></div>
-        <br>
-        <form action="/logout" method="get">
-            <button type="submit">Log out</button>
-        </form>
-    `;
-    res.send(html);
+    app.locals.pageTitle = "Members";
+    res.render('members', {img: images});
 });
+
+app.get('/admin', isValidSession, isAdmin, async (req, res) => {
+    if (!req.session.authenticated) {
+        res.redirect('/login');
+        return;
+    }
+    const users = await userCollection.find().project({ name: 1, email: 1, type: 1 }).toArray();
+
+    app.locals.pageTitle = "Admin";
+    res.render('admin', {users: users});
+
+});
+
+app.post('/promote', isValidSession, isAdmin, async (req, res) => {
+    const user = req.body.email;
+    const schema = Joi.string().max(50).required();
+
+    const valdiationResult = schema.validate(user);
+    if (valdiationResult.error != null) {
+        console.log(valdiationResult.error);
+        res.redirect('/admin');
+        return;
+    }
+    
+    
+    await userCollection.updateOne({email: user}, {$set: {type: "admin"}}, {upsert: true});
+    res.redirect('/admin');
+});
+
+app.post('/demote', isValidSession, isAdmin, async (req, res) => {
+    const user = req.body.email;
+    const schema = Joi.string().max(50).required();
+
+    const valdiationResult = schema.validate(user);
+    if (valdiationResult.error != null) {
+        console.log(valdiationResult.error);
+        res.redirect('/admin');
+        return;
+    }
+
+    await userCollection.updateOne({email: user}, {$set: {type: "user"}}, {upsert: true});
+    res.redirect('/admin');
+});
+
 
 app.get('/logout', (req, res) => {
     req.session.destroy();
@@ -254,12 +284,8 @@ app.get('/logout', (req, res) => {
 app.use(express.static(__dirname + "/public"));
 
 app.get(/.*/, (req, res) => {
-    res.status(404);
-    res.send(`
-        <h1 style="text-align:center">404 Page not found</h1>
-
-        <img src="img/404.gif" alt="404" style="display: block; margin-left: auto; margin-right: auto">
-        `)
+    app.locals.pageTitle = "404 Not Found";
+    res.status(404).render('404');
 });
 
 app.listen(PORT, () => {

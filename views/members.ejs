@@ -1,0 +1,14 @@
+<%- include("templates/header") %>
+
+    <h1>Hello <%= locals.name %>!</h1>
+    <div>
+        <% for (let i = 0; i < img.length; i++) { %>
+            <img src='img/<%= img[i] %>'>
+        <% } %>
+    </div>
+    <br>
+    <form action="/logout" method="get">
+        <button type="submit">Log out</button>
+    </form>
+
+<%- include("templates/footer") %>

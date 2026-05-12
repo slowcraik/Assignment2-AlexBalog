@@ -1,0 +1,22 @@
+<li>
+    <div>
+        <% if (locals.email === user.email) { %>
+            <u>            
+        <% } %>
+            <%= user.name %>
+            <b>(<%= user.type %>)</b>
+        <% if (locals.email === user.email) { %>
+            </u>            
+        <% } %>
+    </div>
+    <div>
+        <form action="/promote" method="post" style="display: inline;">
+            <input type="hidden" name="email" value="<%= user.email %>">
+            <button <%= user.type === "admin" || locals.email === user.email ? "disabled" : "" %>>Promote to Admin</button>
+        </form>
+        <form action="/demote" method="post" style="display: inline;">
+            <input type="hidden" name="email" value="<%= user.email %>">
+            <button <%= user.type === "user" || locals.email === user.email ? "disabled" : "" %>>Demote to User</button>
+        </form>
+    </div>
+</li>

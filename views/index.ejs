@@ -1,10 +1,15 @@
-<%- include("partials/header") %>
+<%- include("templates/header") %>
 
     <% if (locals.authenticated === true) { %>
         <h1>Hello <%= locals.name %>!</h1>
         <form action="/members" method="get">
             <button>Members Lounge</button>
         </form>
+        <% if (locals.authorized === true) { %>
+            <form action="/admin" method="get">
+                <button>Admin Settings</button>
+            </form>
+        <% } %>
         <form action="/logout" method="get">
             <button>Log out</button>
         </form>
@@ -13,9 +18,9 @@
             <form action="/login" method="get">
                 <button>Log in</button>
             </form>
-            <form action="/signup" method"get">
+            <form action="/signup" method="get">
                 <button>Sign up</button>
             </form>
             <% } %>
 
-<%- include("partials/footer") %>
+<%- include("templates/footer") %>
