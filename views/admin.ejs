@@ -1,7 +1,7 @@
 <%- include("templates/header") %>
 
     <h1>Users</h1>
-    <ul>
+    <ul class="list-group list-group-flush">
         <% for (let i = 0; i < users.length; i++) { %>
             <%- include("templates/user", {user: users[i]}) %>
         <% } %>

@@ -1,14 +1,16 @@
 <%- include("templates/header") %>
 
     <h1>Hello <%= locals.name %>!</h1>
-    <div>
+    <div class="row">
         <% for (let i = 0; i < img.length; i++) { %>
-            <img src='img/<%= img[i] %>'>
+            <div class="card col-md px-0 bg-light overflow-hidden m-2">
+                <img src='img/<%= img[i] %>' class="card-image">
+            </div>
         <% } %>
     </div>
     <br>
     <form action="/logout" method="get">
-        <button type="submit">Log out</button>
+        <button type="submit" class="btn btn-danger">Log out</button>
     </form>
 
 <%- include("templates/footer") %>

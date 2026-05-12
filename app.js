@@ -49,25 +49,45 @@ app.use(session({
 
 function isValidSession(req, res, next) {
     if (req.session.authenticated) {
-        app.locals.authenticated = true;
         app.locals.name = req.session.name;
         app.locals.email = req.session.email;
-    } else app.locals.authenticated = false;
+    }
     next();
 };
 
 function isAdmin(req, res, next) {
+    if (!req.session.authenticated) {
+        res.redirect('/login');
+        return;
+    }
     if (req.session.userType !== "admin") {
-        app.locals.authorized = false;
         app.locals.pageTitle = "403 Forbidden ";
         res.status(403).render('403'); 
-    } else {
-        app.locals.authorized = true;
-        next();   
-    }
+        return;
+    } 
+    next();   
 };
 
+const navLinks = [
+	{ name: "Home", url: "/" },
+	{ name: "Members", url: "/members" },
+	{ name: "Login", url: "/login" },
+	{ name: "Signup", url: "/signup" },
+	{ name: "Admin", url: "/admin" },
+	{ name: "Logout", url: "/logout" },
+	{ name: "404", url: "/dne" },
+	{ name: "403", url: "/admin" }
+];
 
+app.use((req,res,next) => {
+	const pathFolders = req.path.split("/").slice(1);
+	const folder = "/" + pathFolders[0];
+	app.locals.folder = folder;
+	app.locals.navLinks = navLinks;
+    app.locals.authenticated = req.session?.authenticated ? true : false;
+    app.locals.authorized = req.session?.userType === "admin" ? true : false;
+	next();
+});
 
 app.get('/', isValidSession, (req, res) => {
     app.locals.pageTitle = "Home";
@@ -231,10 +251,6 @@ app.get('/members', isValidSession, (req, res) => {
 });
 
 app.get('/admin', isValidSession, isAdmin, async (req, res) => {
-    if (!req.session.authenticated) {
-        res.redirect('/login');
-        return;
-    }
     const users = await userCollection.find().project({ name: 1, email: 1, type: 1 }).toArray();
 
     app.locals.pageTitle = "Admin";

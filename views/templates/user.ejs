@@ -1,4 +1,4 @@
-<li>
+<li class="list-group-item">
     <div>
         <% if (locals.email === user.email) { %>
             <u>            
@@ -12,11 +12,11 @@
     <div>
         <form action="/promote" method="post" style="display: inline;">
             <input type="hidden" name="email" value="<%= user.email %>">
-            <button <%= user.type === "admin" || locals.email === user.email ? "disabled" : "" %>>Promote to Admin</button>
+            <button <%= user.type === "admin" || locals.email === user.email ? "disabled" : "" %> class="btn btn-success m-1">Promote to Admin</button>
         </form>
         <form action="/demote" method="post" style="display: inline;">
             <input type="hidden" name="email" value="<%= user.email %>">
-            <button <%= user.type === "user" || locals.email === user.email ? "disabled" : "" %>>Demote to User</button>
+            <button <%= user.type === "user" || locals.email === user.email ? "disabled" : "" %> class="btn btn-danger m-1">Demote to User</button>
         </form>
     </div>
 </li>

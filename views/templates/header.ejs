@@ -1,24 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <link rel="stylesheet" href="/css/style.css">
 
-    <title><%= locals.pageTitle %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <!-- <link rel="stylesheet" href="/css/style.css"> -->
+
+
+    <title>
+        <%= locals.pageTitle %>
+    </title>
 
 </head>
-<body>
-    <!-- <div class="nav-background">
-        <nav class="navbar">
-            <ul class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a class="blue" href="/blue">Blue Pages</a></li>
-                <li><a class="red" href="/red">Red Pages</a></li>
-                <li><a class="green" href="/green">Green Pages</a></li>
-            </ul>
-        </nav>
+
+<body class="d-flex flex-column min-vh-100">
+
+    <div class="container">
+    <header class="d-flex flex-wrap mb-4 justify-content-center py-3 border-bottom">
+        <h1 href="/" class="d-flex align-items-center mb-4 mx-2 me-sm-auto">
+          Cat Cove
+        </h1>
+
+        <ul class="nav nav-pills">
+          <% for(let link of locals.navLinks) { %>
+            <% if (locals.authenticated === true && (link.name === "Signup" || link.name === "Login")) continue %>
+            <% if (locals.authenticated === false && (link.name === "Logout" || link.name === "Members")) continue %>
+            <% if (link.name === "403" && (locals.authorized === true || locals.authenticated === false) ) continue %>
+            <% if ((locals.authorized === false) && link.name === "Admin" ) continue %>
+            <li class="nav-item"><a href="<%= link.url %>"
+                class="nav-link <% if (link.url === locals.folder) { %>active<% } %>">
+                <%= link.name %>
+              </a></li>
+            <% } %>
+        </ul>
+      </header>
     </div>
 
-    <div class="container"> -->
+    <main class="flex-shrink-0">
+        <div class="container py-3">

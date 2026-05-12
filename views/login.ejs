@@ -1,10 +1,14 @@
 <%- include("templates/header") %>
     <h2>Log in</h2>
     <form action="/login" method="post">
-        <input type="email" name="email" placeholder="email">
-        <br>
-        <input type="password" name="password" placeholder="password">
-        <br>
-        <button class="submit">Submit</button>
+        <div class="mb-3">
+            <label for="emailInput" class="form-label">Email</label>
+            <input type="email" name="email" placeholder="email" id="emailInput" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label for="passwordInput" class="form-label">Password</label>
+            <input type="password" name="password" placeholder="password" id="passwordInput" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary">Submit</button>
     </form>
-<%- include("templates/footer") %>
+    <%- include("templates/footer") %>
